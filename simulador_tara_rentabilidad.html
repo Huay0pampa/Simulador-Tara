@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Rentabilidad · Acopio de Tara · Huanta-Ica</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: #30363d;
+    --accent: #c9a84c;
+    --accent2: #4cc9a8;
+    --accent3: #c94c4c;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #1a1208 0%, #0d1117 50%, #081a15 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 36px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 220px; height: 220px;
+    background: radial-gradient(circle, rgba(201,168,76,0.12) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+  .badge {
+    background: rgba(201,168,76,0.15);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 36px;
+    gap: 0;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 12px 20px;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* LAYOUT */
+  .content { padding: 28px 36px; max-width: 1400px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    width: 3px; height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  /* KPI CARDS */
+  .kpi-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi-card.green::after { background: var(--green); }
+  .kpi-card.red::after { background: var(--red); }
+  .kpi-card.yellow::after { background: var(--yellow); }
+  .kpi-card.blue::after { background: var(--accent2); }
+  .kpi-label {
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .kpi-card.green .kpi-value { color: var(--green); }
+  .kpi-card.red .kpi-value { color: var(--red); }
+  .kpi-card.yellow .kpi-value { color: var(--yellow); }
+  .kpi-card.blue .kpi-value { color: var(--accent2); }
+  .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  /* SLIDERS & INPUTS */
+  .param-group { margin-bottom: 18px; }
+  .param-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .param-label span:last-child {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 14px;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.2);
+  }
+  input[type="number"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="number"]:focus { border-color: var(--accent); }
+
+  /* RADIO SELECTOR */
+  .radio-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .radio-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .radio-btn:hover { border-color: var(--accent); color: var(--text); }
+  .radio-btn.active {
+    background: rgba(201,168,76,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .data-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .data-table .total td {
+    background: rgba(201,168,76,0.06);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    color: var(--accent);
+    border-top: 1px solid var(--border);
+  }
+  .num { text-align: right; font-family: 'DM Mono', monospace; }
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .tag-red { background: rgba(248,81,73,0.15); color: var(--red); }
+  .tag-green { background: rgba(63,185,80,0.15); color: var(--green); }
+  .tag-yellow { background: rgba(210,153,34,0.15); color: var(--yellow); }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  /* RESULT HIGHLIGHT */
+  .result-box {
+    background: linear-gradient(135deg, rgba(201,168,76,0.08), rgba(201,168,76,0.03));
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-top: 20px;
+  }
+  .result-box.danger {
+    background: linear-gradient(135deg, rgba(248,81,73,0.08), rgba(248,81,73,0.03));
+    border-color: rgba(248,81,73,0.25);
+  }
+  .result-box.success {
+    background: linear-gradient(135deg, rgba(63,185,80,0.08), rgba(63,185,80,0.03));
+    border-color: rgba(63,185,80,0.25);
+  }
+  .result-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .result-box.danger .result-title { color: var(--red); }
+  .result-box.success .result-title { color: var(--green); }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+  hr.thin { border: none; border-top: 1px solid rgba(48,54,61,0.5); margin: 10px 0; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title .dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  /* ASSUMPTIONS NOTE */
+  .note {
+    background: rgba(125,133,144,0.08);
+    border-left: 3px solid var(--muted);
+    padding: 10px 14px;
+    font-size: 11px;
+    color: var(--muted);
+    border-radius: 0 4px 4px 0;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  .note strong { color: var(--text); }
+
+  /* CHART */
+  .chart-container {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    margin-top: 12px;
+  }
+  canvas { width: 100% !important; }
+
+  /* SCENARIO COMPARE */
+  .scenario-row {
+    display: grid;
+    grid-template-columns: 1fr repeat(3, 120px);
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(48,54,61,0.4);
+    font-size: 12px;
+  }
+  .scenario-row.header-row {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-bottom: 8px;
+  }
+  .scenario-col { text-align: right; }
+  .scenario-col:first-child { text-align: left; }
+
+  @media (max-width: 768px) {
+    .content { padding: 16px 16px; }
+    .header { padding: 20px 16px 16px; }
+    .tabs { padding: 0 16px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>SIMULADOR DE RENTABILIDAD · ACOPIO DE TARA</h1>
+      <p>Zona de Huanta, Ayacucho → Molino Inca Tara, Ica &nbsp;|&nbsp; Análisis para Inversor</p>
+    </div>
+    <div class="badge">Herramienta Profesional v1.0</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('params')">⚙ Parámetros</div>
+  <div class="tab" onclick="showTab('costos')">📊 Flujo de Costos</div>
+  <div class="tab" onclick="showTab('ingresos')">💰 Ingresos & Rentabilidad</div>
+  <div class="tab" onclick="showTab('escenarios')">🔄 Escenarios</div>
+  <div class="tab" onclick="showTab('tecnico')">🔬 Base Técnica</div>
+</div>
+
+<!-- ===== TAB 1: PARÁMETROS ===== -->
+<div class="content">
+<div id="panel-params" class="panel active">
+
+  <div class="grid-2" style="gap:20px">
+
+    <!-- COMPRA AL PRODUCTOR -->
+    <div class="card">
+      <div class="card-title">Compra al Productor (Huanta)</div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span>Precio pagado al productor (S/./kg)</span>
+          <span id="lbl-precio-productor">S/ 3.00</span>
+        </div>
+        <input type="range" id="sl-precio-productor" min="2.50" max="3.50" step="0.50"
+               value="3.00" oninput="syncSlider(this,'lbl-precio-productor','S/ ','',1);calcular()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+          <span>S/ 2.50</span><span>S/ 3.00</span><span>S/ 3.50</span>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span>Volumen semanal acopiado (TM)</span>
+          <span id="lbl-vol-semana">40 TM</span>
+        </div>
+        <input type="range" id="sl-vol-semana" min="20" max="60" step="5"
+               value="40" oninput="syncSlider(this,'lbl-vol-semana','',' TM',0);calcular()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+          <span>20 TM</span><span>40 TM</span><span>60 TM</span>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span>Semanas operativas al mes</span>
+          <span id="lbl-semanas">4 sem.</span>
+        </div>
+        <input type="range" id="sl-semanas" min="3" max="4" step="1"
+               value="4" oninput="syncSlider(this,'lbl-semanas','',' sem.',0);calcular()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+          <span>3 semanas</span><span>4 semanas</span>
+        </div>
+      </div>
+
+      <div class="note">
+        <strong>Referencia de campo:</strong> En Huanta-Ayacucho el precio al productor en chacra oscila entre S/ 2.50 y S/ 3.50/kg según temporada y calidad. Actualmente el mercado nacional reporta S/ 6–8/kg en zonas con mejor acceso; Huanta es zona más remota.
+      </div>
+    </div>
+
+    <!-- COSTOS OPERATIVOS -->
+    <div class="card">
+      <div class="card-title">Costos Operativos Mensuales</div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span>Alquiler local acopio Huanta (S/./mes)</span>
+          <span id="lbl-alquiler">S/ 1,500</span>
+        </div>
+        <input type="range" id="sl-alquiler" min="800" max="3000" step="100"
+               value="1500" oninput="syncSlider(this,'lbl-alquiler','S/ ','',0,true);calcular()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+          <span>S/800</span><span>S/1,500</span><span>S/3,000</span>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span>Personal (pesador + almacenero) (S/./mes)</span>
+          <span id="lbl-personal">S/ 3,200</span>
+        </div>
+        <input type="range" id="sl-personal" min="2000" max="5000" step="200"
+               value="3200" oninput="syncSlider(this,'lbl-personal','S/ ','',0,true);calcular()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+          <span>S/2,000</span><span>S/3,200</span><span>S/5,000</span>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span>Costos varios: sacos, pallets, báscula, otros (S/./mes)</span>
+          <span id="lbl-varios">S/ 600</span>
+        </div>
+        <input type="range" id="sl-varios" min="300" max="1500" step="100"
+               value="600" oninput="syncSlider(this,'lbl-varios','S/ ','',0,true);calcular()">
+      </div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span>Gastos gestión / administración del acopiador (S/./mes)</span>
+          <span id="lbl-admin">S/ 1,500</span>
+        </div>
+        <input type="range" id="sl-admin" min="500" max="3000" step="100"
+               value="1500" oninput="syncSlider(this,'lbl-admin','S/ ','',0,true);calcular()">
+      </div>
+    </div>
+
+    <!-- TRANSPORTE -->
+    <div class="card">
+      <div class="card-title">Transporte Huanta → Ica</div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span>Flete por viaje (S/./viaje 30-40 TM)</span>
+          <span id="lbl-flete">S/ 6,000</span>
+        </div>
+        <input type="range" id="sl-flete" min="3500" max="10000" step="500"
+               value="6000" oninput="syncSlider(this,'lbl-flete','S/ ','',0,true);calcular()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+          <span>S/3,500</span><span>S/6,000</span><span>S/10,000</span>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span>Viajes por mes</span>
+          <span id="lbl-viajes">4 viajes</span>
+        </div>
+        <input type="range" id="sl-viajes" min="1" max="6" step="1"
+               value="4" oninput="syncSlider(this,'lbl-viajes','',' viajes',0);calcular()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+          <span>1</span><span>4</span><span>6</span>
+        </div>
+      </div>
+
+      <div class="note">
+        <strong>Referencia de flete:</strong> Ruta Ayacucho–Ica (~480 km, carretera de sierra con tramos difíciles). Estimado técnico: S/ 150–200/TM en rutas similares en Perú. Para 40 TM ≈ S/ 6,000–8,000/viaje. Se recomienda cotizar con transportistas de Huanta.
+      </div>
+    </div>
+
+    <!-- OPCIÓN DE VENTA -->
+    <div class="card">
+      <div class="card-title">Opción de Venta al Exportador</div>
+
+      <div style="margin-bottom:14px">
+        <div class="param-label" style="margin-bottom:10px"><span>Modalidad de venta</span></div>
+        <div class="radio-group">
+          <div class="radio-btn active" id="rb-vaina" onclick="setModalidad('vaina')">Tara en vaina</div>
+          <div class="radio-btn" id="rb-maquila" onclick="setModalidad('maquila')">Harina + Semillas (maquila)</div>
+        </div>
+      </div>
+
+      <!-- VAINA -->
+      <div id="panel-vaina">
+        <div class="param-group">
+          <div class="param-label">
+            <span>Precio venta al exportador (S/./kg en vaina)</span>
+            <span id="lbl-precio-venta">S/ 5.00</span>
+          </div>
+          <input type="range" id="sl-precio-venta" min="3.50" max="8.00" step="0.25"
+                 value="5.00" oninput="syncSlider(this,'lbl-precio-venta','S/ ','',2);calcular()">
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+            <span>S/ 3.50</span><span>S/ 5.50</span><span>S/ 8.00</span>
+          </div>
+        </div>
+        <div class="note">
+          <strong>Referencia mercado:</strong> Exportadores compran a acopiadores entre S/ 4.50–7.00/kg en vaina seca puesto en molino. El precio FOB de polvo de tara fue USD 1.71/kg promedio en 2024.
+        </div>
+      </div>
+
+      <!-- MAQUILA -->
+      <div id="panel-maquila" style="display:none">
+        <div class="param-group">
+          <div class="param-label">
+            <span>Costo maquila por TM procesada (S/./TM)</span>
+            <span id="lbl-maquila">S/ 350</span>
+          </div>
+          <input type="range" id="sl-maquila" min="200" max="600" step="50"
+                 value="350" oninput="syncSlider(this,'lbl-maquila','S/ ','',0,true);calcular()">
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+            <span>S/200</span><span>S/350</span><span>S/600</span>
+          </div>
+        </div>
+        <div class="param-group">
+          <div class="param-label">
+            <span>Precio harina (polvo) al exportador (S/./kg)</span>
+            <span id="lbl-precio-harina">S/ 8.00</span>
+          </div>
+          <input type="range" id="sl-precio-harina" min="5.00" max="12.00" step="0.50"
+                 value="8.00" oninput="syncSlider(this,'lbl-precio-harina','S/ ','',2);calcular()">
+        </div>
+        <div class="param-group">
+          <div class="param-label">
+            <span>Precio semillas al exportador (S/./kg)</span>
+            <span id="lbl-precio-semillas">S/ 15.00</span>
+          </div>
+          <input type="range" id="sl-precio-semillas" min="8.00" max="25.00" step="0.50"
+                 value="15.00" oninput="syncSlider(this,'lbl-precio-semillas','S/ ','',2);calcular()">
+        </div>
+        <div class="note">
+          <strong>Rendimientos técnicos (IPEX):</strong> 1 TM vaina → 600 kg harina + 38% semillas bruto → ~60 kg goma neta. Para el acopiador que vende semillas sin procesar goma: precio semilla ≈ S/ 12–20/kg al exportador.
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- /grid-2 -->
+
+  <!-- KPI SUMMARY -->
+  <div style="margin-top:24px">
+    <div class="section-title"><div class="dot"></div>Resumen del Mes</div>
+    <div class="grid-4">
+      <div class="kpi-card blue">
+        <div class="kpi-label">Volumen Mensual</div>
+        <div class="kpi-value" id="kpi-volumen">160</div>
+        <div class="kpi-sub">toneladas métricas</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">Costo Compra MP</div>
+        <div class="kpi-value" id="kpi-costo-mp">S/ 480K</div>
+        <div class="kpi-sub">materia prima total</div>
+      </div>
+      <div class="kpi-card yellow">
+        <div class="kpi-label">Costos Operativos</div>
+        <div class="kpi-value" id="kpi-op">S/ 32K</div>
+        <div class="kpi-sub">sin materia prima</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Ingreso Esperado</div>
+        <div class="kpi-value" id="kpi-ingreso">S/ 800K</div>
+        <div class="kpi-sub">ventas brutas</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /panel-params -->
+
+
+<!-- ===== TAB 2: FLUJO DE COSTOS ===== -->
+<div id="panel-costos" class="panel">
+  <div class="section-title"><div class="dot"></div>Estructura de Costos Mensual Detallada</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Desglose de Egresos</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Concepto</th>
+            <th class="num">S/. Mes</th>
+            <th class="num">S/./kg</th>
+            <th class="num">%</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-costos-body">
+        </tbody>
+        <tfoot>
+          <tr class="total">
+            <td>TOTAL EGRESOS</td>
+            <td class="num" id="total-egresos-tabla">—</td>
+            <td class="num" id="total-por-kg">—</td>
+            <td class="num">100%</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Distribución de Costos</div>
+      <div id="cost-breakdown-bars" style="margin-top:8px"></div>
+      <hr class="divider">
+      <div class="card-title" style="margin-top:0">Punto de Equilibrio</div>
+      <div id="break-even-content"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== TAB 3: RENTABILIDAD ===== -->
+<div id="panel-ingresos" class="panel">
+  <div class="section-title"><div class="dot"></div>Análisis de Rentabilidad Mensual</div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Estado de Resultados Mensual</div>
+      <table class="data-table" id="tabla-resultados">
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Indicadores Clave</div>
+      <div id="indicadores-content"></div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px" id="resultado-box-container"></div>
+
+  <div style="margin-top:20px">
+    <div class="card">
+      <div class="card-title">Precio Mínimo al Exportador para Margen Objetivo</div>
+      <div id="precio-minimo-content"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== TAB 4: ESCENARIOS ===== -->
+<div id="panel-escenarios" class="panel">
+  <div class="section-title"><div class="dot"></div>Comparativa de Escenarios</div>
+  <div class="card">
+    <div class="card-title">Escenarios por precio al productor (precio venta fijo en parámetros)</div>
+    <div class="scenario-row header-row">
+      <div>Escenario</div>
+      <div class="scenario-col">Costo MP/kg</div>
+      <div class="scenario-col">Margen Bruto</div>
+      <div class="scenario-col">Utilidad Mes</div>
+    </div>
+    <div id="escenarios-body"></div>
+  </div>
+  <div style="margin-top:20px" class="card">
+    <div class="card-title">Sensibilidad: Precio de Venta vs Utilidad Mensual</div>
+    <div id="sens-content"></div>
+  </div>
+</div>
+
+
+<!-- ===== TAB 5: BASE TÉCNICA ===== -->
+<div id="panel-tecnico" class="panel">
+  <div class="section-title"><div class="dot"></div>Fundamentos Técnicos del Negocio</div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Cadena de Valor de la Tara</div>
+      <table class="data-table">
+        <thead><tr><th>Etapa</th><th>Actor</th><th>Precio referencial</th></tr></thead>
+        <tbody>
+          <tr><td>🌿 Productor en campo</td><td>Agricultor Huanta</td><td>S/ 2.50–3.50/kg vaina</td></tr>
+          <tr><td>🏭 Acopiador (proyecto)</td><td>TÚ</td><td>Compra y consolida carga</td></tr>
+          <tr><td>🚛 Transporte a molino</td><td>Transportista</td><td>~S/ 150–200/TM</td></tr>
+          <tr><td>⚙️ Maquila (si aplica)</td><td>Inca Tara - Ica</td><td>~S/ 300–500/TM</td></tr>
+          <tr><td>📦 Exportador</td><td>Compra a acopiador</td><td>S/ 4.50–7.00/kg (vaina)</td></tr>
+          <tr><td>🌍 Mercado FOB</td><td>Exportador Perú</td><td>USD 1.71/kg (polvo 2024)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Rendimientos Técnicos por TM de Vaina</div>
+      <table class="data-table">
+        <thead><tr><th>Producto</th><th>Rendimiento</th><th>Precio ref. exportador</th></tr></thead>
+        <tbody>
+          <tr><td>🟤 Harina / Polvo de tara</td><td><span class="tag tag-yellow">60% → 600 kg/TM</span></td><td>USD 1.71/kg (FOB)</td></tr>
+          <tr><td>🟡 Semillas brutas</td><td><span class="tag tag-green">~38% → 380 kg/TM</span></td><td>S/ 12–20/kg</td></tr>
+          <tr><td>🔵 Goma de tara (del endospermo)</td><td><span class="tag tag-red">5–7% → 60 kg/TM</span></td><td>USD 5–13/kg</td></tr>
+          <tr><td>🗑️ Merma / residuos</td><td>~2%</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin-top:12px">
+        <strong>Fuente:</strong> IPEX (Instituto Peruano de Agroexportación). El porcentaje de goma es bajo pero su precio es muy alto. La goma la extrae el molino de las semillas; el acopiador solo vende semillas o vainas enteras.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Contexto del Mercado (2024–2025)</div>
+      <table class="data-table">
+        <thead><tr><th>Indicador</th><th>Dato</th></tr></thead>
+        <tbody>
+          <tr><td>Producción nacional tara</td><td>42,085 TM vainas (2023)</td></tr>
+          <tr><td>Exportaciones Perú tara</td><td>USD 72.6 M (2023)</td></tr>
+          <tr><td>Participación Perú mundial</td><td>> 80% del comercio global</td></tr>
+          <tr><td>Principales regiones</td><td>Ayacucho (1°), Cajamarca (2°)</td></tr>
+          <tr><td>Precio FOB polvo (2024)</td><td>USD 1.71/kg promedio</td></tr>
+          <tr><td>Exportadores principales</td><td>Silvateam, Exandal, Molinos Asoc.</td></tr>
+          <tr><td>Salida Huanta estimada</td><td>120 TM/semana (fuente: informante)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Riesgos y Consideraciones</div>
+      <table class="data-table">
+        <thead><tr><th>Factor</th><th>Riesgo</th><th>Nivel</th></tr></thead>
+        <tbody>
+          <tr><td>Precio al productor</td><td>Puede subir si hay más compradores</td><td><span class="tag tag-yellow">MEDIO</span></td></tr>
+          <tr><td>Volumen de oferta</td><td>Estacional; concentrada ago–dic</td><td><span class="tag tag-yellow">MEDIO</span></td></tr>
+          <tr><td>Precio exportador</td><td>Fluctúa con demanda China/Europa</td><td><span class="tag tag-red">ALTO</span></td></tr>
+          <tr><td>Competencia acopiadores</td><td>2 existentes pueden contra-ofertar</td><td><span class="tag tag-yellow">MEDIO</span></td></tr>
+          <tr><td>Costo flete</td><td>Ruta sierra con peajes y combustible</td><td><span class="tag tag-yellow">MEDIO</span></td></tr>
+          <tr><td>Calidad / humedad</td><td>Tara húmeda penaliza precio</td><td><span class="tag tag-green">BAJO</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+// ============================================================
+// ESTADO GLOBAL
+// ============================================================
+let modalidad = 'vaina';
+
+// ============================================================
+// UTILIDADES
+// ============================================================
+function fmt(n) {
+  if (Math.abs(n) >= 1000000) return 'S/ ' + (n/1000000).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1000) return 'S/ ' + Math.round(n).toLocaleString('es-PE');
+  return 'S/ ' + n.toFixed(0);
+}
+function fmtK(n) {
+  if (Math.abs(n) >= 1000) return 'S/ ' + (n/1000).toFixed(0) + 'K';
+  return 'S/ ' + Math.round(n);
+}
+function fmtNum(n, dec=0) {
+  return n.toLocaleString('es-PE', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+}
+function pct(n) { return n.toFixed(1) + '%'; }
+
+function syncSlider(el, lblId, pre, suf, dec=0, thousands=false) {
+  let v = parseFloat(el.value);
+  let s;
+  if (thousands) s = pre + Math.round(v).toLocaleString('es-PE') + suf;
+  else s = pre + v.toFixed(dec) + suf;
+  document.getElementById(lblId).textContent = s;
+}
+
+function g(id) { return parseFloat(document.getElementById(id).value); }
+
+// ============================================================
+// TABS
+// ============================================================
+function showTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+  calcular();
+}
+
+// ============================================================
+// MODALIDAD
+// ============================================================
+function setModalidad(m) {
+  modalidad = m;
+  document.getElementById('rb-vaina').classList.toggle('active', m === 'vaina');
+  document.getElementById('rb-maquila').classList.toggle('active', m === 'maquila');
+  document.getElementById('panel-vaina').style.display = m === 'vaina' ? 'block' : 'none';
+  document.getElementById('panel-maquila').style.display = m === 'maquila' ? 'block' : 'none';
+  calcular();
+}
+
+// ============================================================
+// CÁLCULO CENTRAL
+// ============================================================
+function calcular() {
+  // INPUTS
+  const precioProductor = g('sl-precio-productor');    // S/./kg
+  const volSemana       = g('sl-vol-semana');           // TM
+  const semanas         = g('sl-semanas');              // 4
+  const alquiler        = g('sl-alquiler');
+  const personal        = g('sl-personal');
+  const varios          = g('sl-varios');
+  const admin           = g('sl-admin');
+  const fleteViaje      = g('sl-flete');
+  const nViajes         = g('sl-viajes');
+
+  // VOLUMEN MENSUAL
+  const volMes = volSemana * semanas; // TM
+  const volMesKg = volMes * 1000;    // kg
+
+  // COSTOS
+  const costoMP      = volMesKg * precioProductor;
+  const costoFlete   = fleteViaje * nViajes;
+  const costoOp      = alquiler + personal + varios + admin; // fijos operativos
+  const costoTotal   = costoMP + costoFlete + costoOp;
+  const costoPorKg   = costoTotal / volMesKg;
+
+  // INGRESOS
+  let ingreso = 0;
+  let costoMaquila = 0;
+
+  if (modalidad === 'vaina') {
+    const precioVenta = g('sl-precio-venta');
+    ingreso = volMesKg * precioVenta;
+  } else {
+    const maquilaKg     = g('sl-maquila');           // S/./TM
+    const precioHarina  = g('sl-precio-harina');     // S/./kg
+    const precioSemilla = g('sl-precio-semillas');   // S/./kg
+    costoMaquila = maquilaKg * volMes;               // S/./mes
+
+    // Rendimientos: 1 TM vaina → 600 kg harina + 380 kg semillas
+    const kgHarina   = volMes * 600;   // kg harina
+    const kgSemillas = volMes * 380;   // kg semillas brutas
+    ingreso = (kgHarina * precioHarina) + (kgSemillas * precioSemilla) - costoMaquila;
+  }
+
+  const totalEgresos = costoTotal + costoMaquila;
+  const utilidad     = ingreso - totalEgresos;
+  const margenBruto  = ingreso > 0 ? (utilidad / ingreso * 100) : 0;
+  const margenSobreCP= costoTotal > 0 ? (utilidad / costoTotal * 100) : 0;
+
+  // ---- KPIs RESUMEN ----
+  document.getElementById('kpi-volumen').textContent = fmtNum(volMes, 0);
+  document.getElementById('kpi-costo-mp').textContent = fmtK(costoMP);
+  document.getElementById('kpi-op').textContent = fmtK(costoOp + costoFlete);
+  document.getElementById('kpi-ingreso').textContent = fmtK(ingreso);
+
+  // ---- TABLA COSTOS ----
+  const costos = [
+    { label: 'Compra materia prima (vaina seca)', val: costoMP,    nota: `S/ ${precioProductor.toFixed(2)}/kg × ${fmtNum(volMesKg,0)} kg` },
+    { label: 'Flete Huanta → Ica',               val: costoFlete, nota: `${nViajes} viajes × S/ ${fmtNum(fleteViaje,0)}` },
+    { label: 'Alquiler local acopio',             val: alquiler,   nota: 'mensual fijo' },
+    { label: 'Personal (2 personas)',             val: personal,   nota: 'mensual fijo' },
+    { label: 'Materiales y operativos',           val: varios,     nota: 'sacos, pallets, varios' },
+    { label: 'Administración / gestión',          val: admin,      nota: 'mensual fijo' },
+  ];
+  if (modalidad === 'maquila' && costoMaquila > 0) {
+    costos.push({ label: 'Costo maquila (procesamiento)', val: costoMaquila, nota: `S/ ${g('sl-maquila')}/TM × ${volMes} TM` });
+  }
+  const totalC = costos.reduce((s,c) => s + c.val, 0);
+
+  const tbody = document.getElementById('tabla-costos-body');
+  if (tbody) {
+    tbody.innerHTML = costos.map(c => `
+      <tr>
+        <td>${c.label}<br><span style="color:var(--muted);font-size:10px">${c.nota}</span></td>
+        <td class="num">${fmt(c.val)}</td>
+        <td class="num">${(c.val / volMesKg).toFixed(2)}</td>
+        <td class="num">${pct(c.val / totalC * 100)}</td>
+      </tr>`).join('');
+    document.getElementById('total-egresos-tabla').textContent = fmt(totalC);
+    document.getElementById('total-por-kg').textContent = 'S/ ' + (totalC/volMesKg).toFixed(2);
+  }
+
+  // ---- BARRAS DISTRIBUCIÓN ----
+  const barsEl = document.getElementById('cost-breakdown-bars');
+  if (barsEl) {
+    barsEl.innerHTML = costos.map(c => {
+      const w = Math.max(2, c.val / totalC * 100);
+      const color = c.label.includes('materia prima') ? 'var(--red)' :
+                    c.label.includes('Flete') ? 'var(--yellow)' : 'var(--accent2)';
+      return `
+        <div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+            <span style="color:var(--text)">${c.label}</span>
+            <span style="color:var(--muted)">${pct(c.val/totalC*100)}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${w}%;background:${color}"></div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ---- PUNTO DE EQUILIBRIO ----
+  const beEl = document.getElementById('break-even-content');
+  if (beEl) {
+    // Precio mínimo de venta (en vaina) para cubrir todos los costos
+    const precioBE = totalC / volMesKg;
+    const precio20 = precioBE * 1.20;
+    const precio30 = precioBE * 1.30;
+    beEl.innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Objetivo</th><th class="num">Precio venta (S/./kg)</th><th class="num">Ingreso mes</th></tr></thead>
+        <tbody>
+          <tr><td>🔴 Punto de equilibrio (0%)</td><td class="num"><strong>${precioBE.toFixed(2)}</strong></td><td class="num">${fmt(totalC)}</td></tr>
+          <tr><td>🟡 Margen mínimo +20%</td><td class="num"><strong>${precio20.toFixed(2)}</strong></td><td class="num">${fmt(totalC*1.20)}</td></tr>
+          <tr><td>🟢 Margen objetivo +30%</td><td class="num"><strong>${precio30.toFixed(2)}</strong></td><td class="num">${fmt(totalC*1.30)}</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin-top:10px">
+        <strong>Nota:</strong> Costo total unitario = <strong>S/ ${costoPorKg.toFixed(2)}/kg</strong> incluyendo materia prima, flete y operativos.
+      </div>`;
+  }
+
+  // ---- ESTADO DE RESULTADOS ----
+  const tabRes = document.getElementById('tabla-resultados');
+  if (tabRes) {
+    const colorUtil = utilidad >= 0 ? 'var(--green)' : 'var(--red)';
+    tabRes.innerHTML = `
+      <thead>
+        <tr><th>Concepto</th><th class="num">S/. / Mes</th><th class="num">S/. / kg</th></tr>
+      </thead>
+      <tbody>
+        <tr style="background:rgba(76,201,168,0.04)">
+          <td><strong>INGRESOS BRUTOS</strong></td>
+          <td class="num" style="color:var(--accent2)"><strong>${fmt(ingreso)}</strong></td>
+          <td class="num" style="color:var(--accent2)">${(ingreso/volMesKg).toFixed(2)}</td>
+        </tr>
+        <tr><td style="padding-left:20px">(-) Costo materia prima</td><td class="num">(${fmt(costoMP)})</td><td class="num">${(costoMP/volMesKg).toFixed(2)}</td></tr>
+        <tr><td style="padding-left:20px">(-) Costo flete</td><td class="num">(${fmt(costoFlete)})</td><td class="num">${(costoFlete/volMesKg).toFixed(2)}</td></tr>
+        ${costoMaquila > 0 ? `<tr><td style="padding-left:20px">(-) Costo maquila</td><td class="num">(${fmt(costoMaquila)})</td><td class="num">${(costoMaquila/volMesKg).toFixed(2)}</td></tr>` : ''}
+        <tr><td style="padding-left:20px">(-) Costos operativos fijos</td><td class="num">(${fmt(costoOp)})</td><td class="num">${(costoOp/volMesKg).toFixed(2)}</td></tr>
+        <tr style="background:rgba(201,168,76,0.06)">
+          <td><strong>UTILIDAD NETA MENSUAL</strong></td>
+          <td class="num" style="color:${colorUtil}"><strong>${fmt(utilidad)}</strong></td>
+          <td class="num" style="color:${colorUtil}">${(utilidad/volMesKg).toFixed(2)}</td>
+        </tr>
+        <tr>
+          <td><strong>UTILIDAD ANUAL PROYECTADA</strong></td>
+          <td class="num" style="color:${colorUtil}"><strong>${fmt(utilidad*12)}</strong></td>
+          <td class="num">—</td>
+        </tr>
+      </tbody>`;
+  }
+
+  // ---- INDICADORES ----
+  const indEl = document.getElementById('indicadores-content');
+  if (indEl) {
+    const roi = costoTotal > 0 ? (utilidad / costoTotal * 100) : 0;
+    const markup = costoPorKg > 0 ? ((ingreso/volMesKg - costoPorKg) / costoPorKg * 100) : 0;
+
+    const mkColor = margenBruto >= 20 ? 'var(--green)' : margenBruto >= 10 ? 'var(--yellow)' : 'var(--red)';
+    const roiColor = roi >= 20 ? 'var(--green)' : roi >= 10 ? 'var(--yellow)' : 'var(--red)';
+
+    indEl.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        ${kpiMini('Margen sobre ventas', pct(margenBruto), mkColor)}
+        ${kpiMini('ROI sobre costo total', pct(roi), roiColor)}
+        ${kpiMini('Costo unitario total', 'S/ ' + costoPorKg.toFixed(2) + '/kg', 'var(--text)')}
+        ${kpiMini('Ganancia por kg', 'S/ ' + (utilidad/volMesKg).toFixed(2), utilidad >= 0 ? 'var(--green)' : 'var(--red)')}
+        ${kpiMini('Volumen mensual', fmtNum(volMes,0) + ' TM', 'var(--accent2)')}
+        ${kpiMini('Costo MP % total', pct(costoMP/totalC*100), 'var(--muted)')}
+      </div>`;
+  }
+
+  // ---- RESULTADO BOX ----
+  const rbCont = document.getElementById('resultado-box-container');
+  if (rbCont) {
+    const cls = utilidad > totalC * 0.20 ? 'success' : utilidad > 0 ? '' : 'danger';
+    const msg = utilidad > totalC * 0.20
+      ? `✅ RENTABLE: El negocio genera una utilidad de ${fmt(utilidad)}/mes con margen del ${pct(margenBruto)} sobre ventas. Supera el objetivo mínimo del 20%. Proyección anual: ${fmt(utilidad*12)}.`
+      : utilidad > 0
+      ? `⚠️ MARGINAL: El negocio es positivo (${fmt(utilidad)}/mes) pero no alcanza el margen mínimo del 20%. Se necesita mejorar el precio de venta o reducir costos.`
+      : `🔴 NO RENTABLE: Con los parámetros actuales el negocio pierde ${fmt(Math.abs(utilidad))}/mes. Se debe aumentar el precio de venta al exportador o reducir el precio pagado al productor.`;
+    rbCont.innerHTML = `<div class="result-box ${cls}"><div class="result-title">DIAGNÓSTICO</div><p style="font-size:12px;line-height:1.7">${msg}</p></div>`;
+  }
+
+  // ---- PRECIO MÍNIMO ----
+  const pmEl = document.getElementById('precio-minimo-content');
+  if (pmEl) {
+    const precioMin = (totalC + costoMaquila) / volMesKg;
+    const precio15  = precioMin * 1.15;
+    const precio20  = precioMin * 1.20;
+    const precio30  = precioMin * 1.30;
+    pmEl.innerHTML = `
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">
+        Basado en costo total unitario de <strong style="color:var(--text)">S/ ${precioMin.toFixed(2)}/kg</strong> (incluye MP, flete, operativos${costoMaquila > 0 ? ', maquila' : ''}).
+        Precio de venta mínimo que debe negociar con el exportador:
+      </p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+        ${precioBox('Equilibrio (0% margen)', 'S/ ' + precioMin.toFixed(2) + '/kg', fmt(totalC+costoMaquila) + '/mes', 'yellow')}
+        ${precioBox('Margen +20% (mínimo)', 'S/ ' + precio20.toFixed(2) + '/kg', fmt((totalC+costoMaquila)*1.20) + '/mes', 'green')}
+        ${precioBox('Margen +30% (objetivo)', 'S/ ' + precio30.toFixed(2) + '/kg', fmt((totalC+costoMaquila)*1.30) + '/mes', 'blue')}
+      </div>
+      <div class="note" style="margin-top:14px">
+        <strong>Interpretación:</strong> Si vendes en vaina, debes exigir <strong>mínimo S/ ${precio20.toFixed(2)}/kg</strong> al exportador para lograr el 20% de margen. 
+        Si el exportador solo ofrece S/ 5.00/kg, analiza si el modelo de maquila mejora los ingresos.
+      </div>`;
+  }
+
+  // ---- ESCENARIOS ----
+  const escEl = document.getElementById('escenarios-body');
+  if (escEl) {
+    const scenarios = [
+      { label: '🔵 Precio productor S/ 2.50/kg', pp: 2.50 },
+      { label: '🟡 Precio productor S/ 3.00/kg', pp: 3.00 },
+      { label: '🔴 Precio productor S/ 3.50/kg', pp: 3.50 },
+    ];
+    const pventa = modalidad === 'vaina' ? g('sl-precio-venta') : null;
+    const maqCosto = modalidad === 'maquila' ? g('sl-maquila') : 0;
+    const ph = modalidad === 'maquila' ? g('sl-precio-harina') : 0;
+    const ps = modalidad === 'maquila' ? g('sl-precio-semillas') : 0;
+
+    escEl.innerHTML = scenarios.map(sc => {
+      const cmpMes = volMesKg * sc.pp;
+      const cTotalSc = cmpMes + costoFlete + costoOp;
+      let ingSc = 0;
+      let cmaqSc = 0;
+      if (modalidad === 'vaina') {
+        ingSc = volMesKg * pventa;
+      } else {
+        cmaqSc = maqCosto * volMes;
+        ingSc = (volMes * 600 * ph) + (volMes * 380 * ps) - cmaqSc;
+      }
+      const utilSc = ingSc - cTotalSc - cmaqSc;
+      const mSc = ingSc > 0 ? utilSc / ingSc * 100 : 0;
+      const color = utilSc > 0 ? 'var(--green)' : 'var(--red)';
+      return `
+        <div class="scenario-row">
+          <div style="font-size:12px">${sc.label}</div>
+          <div class="scenario-col" style="color:var(--yellow)">S/ ${sc.pp.toFixed(2)}/kg</div>
+          <div class="scenario-col" style="color:${color}">${pct(mSc)}</div>
+          <div class="scenario-col" style="color:${color}"><strong>${fmt(utilSc)}</strong></div>
+        </div>`;
+    }).join('');
+  }
+
+  // ---- SENSIBILIDAD ----
+  const sensEl = document.getElementById('sens-content');
+  if (sensEl && modalidad === 'vaina') {
+    const precios = [3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 8.0];
+    sensEl.innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Precio venta (S/./kg)</th><th class="num">Ingreso mes</th><th class="num">Utilidad mes</th><th class="num">Margen</th><th>Estado</th></tr></thead>
+        <tbody>
+          ${precios.map(pv => {
+            const ing = volMesKg * pv;
+            const ut = ing - totalC;
+            const mg = ing > 0 ? ut / ing * 100 : 0;
+            const tag = mg >= 20 ? '<span class="tag tag-green">RENTABLE</span>' :
+                        mg > 0   ? '<span class="tag tag-yellow">MARGINAL</span>' :
+                                   '<span class="tag tag-red">PÉRDIDA</span>';
+            const color = mg >= 20 ? 'var(--green)' : mg > 0 ? 'var(--yellow)' : 'var(--red)';
+            return `<tr>
+              <td style="color:var(--accent)"><strong>S/ ${pv.toFixed(2)}</strong></td>
+              <td class="num">${fmt(ing)}</td>
+              <td class="num" style="color:${color}">${fmt(ut)}</td>
+              <td class="num" style="color:${color}">${pct(mg)}</td>
+              <td>${tag}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  } else if (sensEl) {
+    sensEl.innerHTML = `<p style="color:var(--muted);font-size:12px;padding:10px 0">Activa modalidad "Tara en vaina" para ver tabla de sensibilidad de precios.</p>`;
+  }
+}
+
+// Helpers HTML
+function kpiMini(label, val, color) {
+  return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:12px">
+    <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">${label}</div>
+    <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:${color}">${val}</div>
+  </div>`;
+}
+function precioBox(title, precio, ingreso, color) {
+  const c = color === 'yellow' ? 'var(--yellow)' : color === 'green' ? 'var(--green)' : 'var(--accent2)';
+  return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:16px;text-align:center">
+    <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">${title}</div>
+    <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:${c}">${precio}</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">${ingreso}</div>
+  </div>`;
+}
+
+// INIT
+calcular();
+</script>
+</body>
+</html>
